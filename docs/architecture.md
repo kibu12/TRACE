@@ -42,3 +42,10 @@ The worker and agents are planned components; they are not implemented in Phase 
 Implemented: initial React shell, FastAPI health routes, local PostgreSQL/pgvector Compose service, environment templates and backend health tests.
 
 Not implemented: database migrations and connection lifecycle, authentication, worker, agent operations, source adapters and report workflow.
+
+## Database integration (Phase 1)
+
+- SQLAlchemy engine uses the configured `DATABASE_URL` and enables connection pre-ping.
+- The health readiness route checks both PostgreSQL connectivity and the `vector` extension.
+- Alembic owns schema migration history. The initial migration idempotently ensures pgvector is enabled; application tables are added with their owning implementation phases.
+- Liveness remains independent of database availability. Readiness returns HTTP 503 if PostgreSQL or pgvector is unavailable.
