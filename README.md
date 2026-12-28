@@ -34,6 +34,23 @@ docker --version
 docker compose version
 ```
 
+## Install Python 3.13 (Windows)
+
+Install the official Python install manager:
+
+```powershell
+winget install 9NQ7512CXL7T
+```
+
+Close and reopen PowerShell, then install the CPython 3.13 runtime:
+
+```powershell
+pymanager install 3.13
+pymanager exec -V:3.13 --version
+```
+
+The `pymanager` command avoids conflicts with an older `py.exe` launcher already on the machine. Python 3.13 is the project's selected runtime for compatibility with the planned backend and AI ecosystem.
+
 ## Local setup (Windows PowerShell)
 
 ### 1. Clone the repository
@@ -66,7 +83,7 @@ Open a PowerShell terminal:
 
 ```powershell
 cd backend
-py -3.13 -m venv .venv
+pymanager exec -V:3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
