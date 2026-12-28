@@ -2,34 +2,45 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, JsonValue
+
+from app.services.state import JobStatus, State
 
 
 class ResearchSessionCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, allow_inf_nan=False)
+
     question: str = Field(min_length=10, max_length=2_000)
-    scope: dict[str, Any] = Field(default_factory=dict)
+    scope: dict[str, JsonValue] = Field(default_factory=dict)
 
 
 class ResearchSessionCreated(BaseModel):
     session_id: UUID
-    state: str
+    state: State
     state_version: int
     evidence_revision: int
     created_at: datetime
 
 
 class ResearchStartRequest(BaseModel):
-    expected_revision: int = Field(ge=1)
+    model_config = ConfigDict(extra="forbid")
+
+    expected_revision: int = Field(ge=1, strict=True)
 
 
 class ResearchJobSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    job_id: UUID
+    job_id: UUID = Field(validation_alias="id")
     stage: str
-    status: str
+    status: JobStatus
     attempt: int
-    checkpoint: dict[str, Any]
+    input_revision: int
+    max_attempts: int
+    next_run_at: datetime
+    heartbeat_at: datetime | None
+    lease_expires_at: datetime | None
+    checkpoint: dict[str, Any] = Field(validation_alias="checkpoint_json")
     error_code: str | None = None
     created_at: datetime
     finished_at: datetime | None = None
@@ -38,7 +49,8 @@ class ResearchJobSummary(BaseModel):
 class ResearchStartAccepted(BaseModel):
     session_id: UUID
     job_id: UUID
-    state: str
+    state: State
+    state_version: int
     evidence_revision: int
     status_url: str
 
@@ -46,7 +58,8 @@ class ResearchStartAccepted(BaseModel):
 class ResearchSessionStatus(BaseModel):
     session_id: UUID
     question: str
-    state: str
+    scope: dict[str, Any]
+    state: State
     state_version: int
     evidence_revision: int
     cancel_requested: bool
@@ -58,16 +71,20 @@ class ResearchSessionStatus(BaseModel):
 
 class ResearchCancelAccepted(BaseModel):
     session_id: UUID
-    state: str
+    state: State
+    state_version: int
     cancel_requested: bool
 
 
 class AuditEventItem(BaseModel):
-    id: int
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    sequence: int
     event_type: str
     actor_subject: str
     object_ref: str | None
-    payload: dict[str, Any]
+    payload: dict[str, Any] = Field(validation_alias="payload_json")
     created_at: datetime
 
 

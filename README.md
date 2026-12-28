@@ -4,17 +4,17 @@
 
 TRACE is a human-reviewed, evidence-centred research system. Its planned workflow covers research planning, literature retrieval, claim-level verification, contextual conflict analysis, evidence-package approval and audited report generation.
 
-> Current milestone: Phase 1 — project foundation. The repository currently contains the initial application scaffold; research agents and workflow execution are not implemented yet.
+> Phase 2 adds persistent sessions, job orchestration and a separate PostgreSQL worker. Planning stops with a recoverable `AGENT_NOT_CONFIGURED` error. Research agents and the review UI are still planned.
 
 ## Architecture
 
 - `frontend/`: React + TypeScript application (Vite).
 - `backend/`: FastAPI application and typed API contracts.
-- `evaluation/`: benchmark manifests, annotations and evaluation runners.
+- `backend/app/worker/`: database polling, fenced leases, checkpoints and recovery.
 - `docs/`: architecture and development documentation.
 - `deploy/`: local infrastructure definitions.
 
-PostgreSQL with pgvector is the initial persistence and vector-search platform. A separate database-backed worker will be introduced during the orchestration phase.
+PostgreSQL 16 with pgvector stores sessions, jobs and their history. See the [Phase 2 guide](docs/phase-2-orchestration.md) for the state machine, example requests and test commands.
 
 ## Prerequisites
 
@@ -63,7 +63,7 @@ cd TRACE
 ### 2. Configure environment
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
 The local defaults are suitable for development. Do not put production credentials in this file or commit `.env`.
@@ -75,7 +75,7 @@ docker compose -f deploy/docker-compose.yml up -d
 docker compose -f deploy/docker-compose.yml ps
 ```
 
-The database is exposed on `localhost:5432`. The container creates the `vector` extension at startup.
+The default host port is `5433` and the container port is `5432`. The container creates the `vector` extension at startup. Skip this step if the configured PostgreSQL service is already running.
 
 ### 4. Start the backend
 
@@ -83,14 +83,16 @@ Open a PowerShell terminal:
 
 ```powershell
 cd backend
-pymanager exec -V:3.13 -m venv .venv
+if (-not (Test-Path .venv)) { pymanager exec -V:3.13 -m venv .venv }
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 python -m alembic upgrade head
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
+
+The API, worker and Alembic read `DATABASE_URL` from the environment or `backend/.env`. Ensure it points to your local database. Only `APP_ENV=development` enables the shared local identity. Keep the development server on loopback.
 
 If PowerShell blocks virtual-environment activation, run this once in the current terminal:
 
@@ -105,14 +107,24 @@ Backend endpoints:
 - Readiness: http://127.0.0.1:8000/health/ready
 - OpenAPI docs: http://127.0.0.1:8000/docs
 
-### 5. Start the frontend
+### 5. Start the worker
 
-Open a second PowerShell terminal:
+Open another PowerShell terminal at the repository root.
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m app.worker.run
+```
+
+With the worker stopped, queued jobs persist until it restarts. Use the API docs to create a session, then send its `state_version` as `expected_revision` to start it. Supply a distinct `Idempotency-Key` per action.
+
+### 6. Start the frontend
+
+Open another PowerShell terminal at the repository root.
 
 ```powershell
 cd frontend
 npm install
-Copy-Item .env.example .env
 npm run dev
 ```
 
@@ -133,8 +145,9 @@ Backend (with the backend virtual environment activated):
 
 ```powershell
 cd backend
-python -m pytest -v
 python -m alembic upgrade head
+python -m alembic check
+python -m pytest -v
 python -m uvicorn app.main:app --reload
 ```
 
@@ -154,8 +167,8 @@ docker compose -f deploy/docker-compose.yml down -v
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Project foundation | In progress |
-| 2 | Job orchestration and worker | Planned |
+| 1 | Project foundation | Implemented |
+| 2 | Job orchestration and worker | Implemented locally |
 | 3 | Literature retrieval and passage storage | Planned |
 | 4 | Claim verification | Planned |
 | 5 | Contextual conflict analysis | Planned |

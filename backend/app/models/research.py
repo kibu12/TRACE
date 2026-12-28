@@ -5,6 +5,8 @@ from typing import Any
 from sqlalchemy import (
     Boolean,
     DateTime,
+    FetchedValue,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -14,6 +16,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -31,6 +34,7 @@ class ResearchSession(Base):
     state_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     evidence_revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     limits_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    active_seconds: Mapped[float] = mapped_column(Float, server_default="0")
     cancel_requested: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
@@ -44,6 +48,10 @@ class ResearchJob(Base):
     __table_args__ = (
         UniqueConstraint("session_id", "input_revision", "stage", name="uq_research_job_session_revision_stage"),
         Index("ix_research_jobs_claim", "status", "next_run_at", "lease_expires_at"),
+        Index(
+            "uq_research_jobs_active", "session_id", unique=True,
+            postgresql_where=text("status IN ('PENDING', 'RUNNING', 'RETRY_WAIT')"),
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -54,6 +62,7 @@ class ResearchJob(Base):
     lease_token: Mapped[uuid.UUID | None] = mapped_column(Uuid(as_uuid=True), nullable=True)
     lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    attempt_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     checkpoint_json: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
     attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
@@ -69,6 +78,7 @@ class ResearchJob(Base):
 
 class StageRun(Base):
     __tablename__ = "stage_runs"
+    __table_args__ = (Index("ix_stage_runs_job_id", "job_id"),)
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True, default=uuid.uuid4)
     job_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("research_jobs.id", ondelete="CASCADE"), nullable=False)
@@ -85,8 +95,10 @@ class StageRun(Base):
 
 class AuditEvent(Base):
     __tablename__ = "audit_events"
+    __table_args__ = (Index("ix_audit_events_session_sequence", "session_id", "sequence"),)
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
+    sequence: Mapped[int] = mapped_column(Integer, server_default=FetchedValue(), unique=True)
     session_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), ForeignKey("research_sessions.id", ondelete="CASCADE"), nullable=False, index=True)
     actor_subject: Mapped[str] = mapped_column(String(200), nullable=False)
     event_type: Mapped[str] = mapped_column(String(100), nullable=False)

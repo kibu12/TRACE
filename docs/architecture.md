@@ -15,7 +15,7 @@ Browser -> React + TypeScript -> FastAPI -> PostgreSQL
                  Sources   LLM adapter  Evidence  Reports
 ```
 
-The worker and agents are planned components; they are not implemented in Phase 1.
+Phase 2 implements the [database-backed worker and orchestration API](phase-2-orchestration.md). Research handlers and agent integrations are planned.
 
 ## Technology decisions
 
@@ -25,7 +25,7 @@ The worker and agents are planned components; they are not implemented in Phase 
 | API | Python + FastAPI |
 | Persistence | PostgreSQL |
 | Vector search | pgvector |
-| Background execution | Separate Python worker (later phase) |
+| Background execution | Separate Python worker polling PostgreSQL |
 
 ## Trust boundaries
 
@@ -41,7 +41,7 @@ The worker and agents are planned components; they are not implemented in Phase 
 
 Implemented: initial React shell, FastAPI health routes, local PostgreSQL/pgvector Compose service, environment templates and backend health tests.
 
-Not implemented: database migrations and connection lifecycle, authentication, worker, agent operations, source adapters and report workflow.
+Phase 2 adds application tables, worker lifecycle and a development-only identity. Production authentication, agent operations, source adapters and report workflow remain open.
 
 ## Database integration (Phase 1)
 
