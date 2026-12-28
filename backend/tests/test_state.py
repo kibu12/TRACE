@@ -6,6 +6,13 @@ from app.services.state import Conflict, State, transition
 from app.worker.queue import retry_delay
 
 
+def test_conflict_preserves_code_and_exception_message():
+    for error in (Conflict("INVALID_TRANSITION"), Conflict(code="INVALID_TRANSITION")):
+        assert error.code == "INVALID_TRANSITION"
+        assert error.args == ("INVALID_TRANSITION",)
+        assert str(error) == "INVALID_TRANSITION"
+
+
 def test_reviewed_path_and_revision():
     session = ResearchSession(state="CREATED", state_version=1)
     for version, state in enumerate((

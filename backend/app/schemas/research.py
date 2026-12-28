@@ -2,16 +2,25 @@ from datetime import datetime
 from typing import Any
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 from app.services.state import JobStatus, State
 
 
 class ResearchSessionCreate(BaseModel):
-    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, allow_inf_nan=False)
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     question: str = Field(min_length=10, max_length=2_000)
     scope: dict[str, JsonValue] = Field(default_factory=dict)
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def trim_question(cls, value: Any) -> Any:
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                raise ValueError("Question must not be blank")
+        return value
 
 
 class ResearchSessionCreated(BaseModel):

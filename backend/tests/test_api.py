@@ -19,6 +19,42 @@ def post(client, url, key, revision):
     return client.post(url, headers={"Idempotency-Key": key}, json={"expected_revision": revision})
 
 
+def test_scope_round_trip_preserves_whitespace(client):
+    scope = {
+        " x": " first ",
+        "x": "\tsecond\n",
+        "nested": [{" y ": "  ", "y": " unchanged "}, None, False, 3],
+    }
+    response = client.post(
+        ROOT, headers={"Idempotency-Key": "scope-round-trip"},
+        json={"question": " \tWhich observations are reproducible?\n ", "scope": scope},
+    )
+    assert response.status_code == 201
+    status = client.get(ROOT + "/" + response.json()["session_id"])
+    assert status.status_code == 200
+    saved = status.json()
+    assert saved["question"] == "Which observations are reproducible?"
+    assert saved["scope"] == scope
+
+
+@pytest.mark.parametrize("question", [" \t\n" * 5, "       short       ", 1234567890])
+def test_invalid_question_after_trimming(client, question):
+    response = client.post(
+        ROOT, headers={"Idempotency-Key": "invalid-question"}, json={"question": question},
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"]["fields"][0]["loc"] == ["body", "question"]
+
+
+def test_idempotency_distinguishes_scope_key_whitespace(client):
+    headers = {"Idempotency-Key": "scope-keys"}
+    original = client.post(ROOT, headers=headers, json={**BODY, "scope": {" x": "same"}})
+    assert original.status_code == 201
+    changed = client.post(ROOT, headers=headers, json={**BODY, "scope": {"x": "same"}})
+    assert changed.status_code == 409
+    assert changed.json()["detail"]["code"] == "IDEMPOTENCY_KEY_REUSED"
+
+
 def test_create_replay_and_payload_conflict(client):
     headers = {"Idempotency-Key": "request-1"}
     original = client.post(ROOT, headers=headers, json=BODY)
