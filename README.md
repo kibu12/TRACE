@@ -88,7 +88,8 @@ pymanager exec -V:3.13 -m venv .venv
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 Copy-Item .env.example .env
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+python -m alembic upgrade head
+python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
 If PowerShell blocks virtual-environment activation, run this once in the current terminal:
@@ -132,8 +133,9 @@ Backend (with the backend virtual environment activated):
 
 ```powershell
 cd backend
-pytest
-uvicorn app.main:app --reload
+python -m pytest -v
+python -m alembic upgrade head
+python -m uvicorn app.main:app --reload
 ```
 
 Stop local database:
