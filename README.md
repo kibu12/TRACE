@@ -66,7 +66,7 @@ Open a PowerShell terminal:
 
 ```powershell
 cd backend
-py -V:3.13 -m venv .venv
+py -3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
