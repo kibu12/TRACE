@@ -20,7 +20,7 @@ PostgreSQL with pgvector is the initial persistence and vector-search platform. 
 
 - Git
 - Node.js 22 LTS (npm included)
-- Python 3.12
+- Python 3.13
 - Docker Desktop with Docker Compose
 
 Verify installations:
@@ -66,7 +66,7 @@ Open a PowerShell terminal:
 
 ```powershell
 cd backend
-py -3.12 -m venv .venv
+py -V:3.13 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
