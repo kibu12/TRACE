@@ -6,9 +6,10 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-trace}
       POSTGRES_USER: ${POSTGRES_USER:-trace}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trace_local_only}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-trace_local_dev_2026}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      # Host 5433 avoids collision with a local Windows PostgreSQL service on 5432.
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - trace_postgres_data:/var/lib/postgresql/data
       - ./init-db:/docker-entrypoint-initdb.d:ro
