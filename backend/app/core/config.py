@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     api_v1_prefix: str = "/api/v1"
     database_url: str = (
-        "postgresql+psycopg://trace:trace_local_only@localhost:5432/trace"
+        "postgresql+psycopg://trace:trace_local_dev_2026@localhost:5433/trace"
     )
     frontend_origin: str = "http://localhost:5173"
 
