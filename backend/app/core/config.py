@@ -1,6 +1,6 @@
 from functools import lru_cache
 
-from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt
+from pydantic import BaseModel, ConfigDict, Field, PositiveFloat, PositiveInt, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,6 +16,22 @@ class ExecutionLimits(BaseModel):
     max_llm_calls: PositiveInt = 80
     call_timeout_seconds: PositiveInt = 60
     active_deadline_seconds: PositiveInt = 1200
+
+
+class LLMSettings(BaseSettings):
+    """Loaded only when constructing a live provider, independently of API startup."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="LLM_", env_file=".env", env_file_encoding="utf-8",
+        extra="ignore", hide_input_in_errors=True, allow_inf_nan=False, frozen=True,
+    )
+
+    provider: str
+    base_url: str = Field(repr=False)
+    model: str = Field(min_length=1, max_length=256, pattern=r"\S")
+    api_key: SecretStr = Field(repr=False)
+    timeout_seconds: PositiveFloat
+    max_output_tokens: PositiveInt
 
 
 class Settings(BaseSettings):

@@ -1,0 +1,1 @@
+"""Independent, typed agent capabilities."""

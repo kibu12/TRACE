@@ -1,0 +1,30 @@
+{
+  "fixture": "synthetic-retrieval-v1",
+  "question": "Can trees change street temperature?",
+  "subquestion": "Does canopy reduce temperature?",
+  "queries": ["street canopy", "tree shade"],
+  "papers": [
+    {
+      "paperId": "fixture-a",
+      "title": "Canopy measurements",
+      "abstract": "Canopy temperature measurements on a street.",
+      "year": 2020, "isOpenAccess": true,
+      "openAccessPdf": {"url": "https://papers.invalid/fixture-a.pdf"}
+    },
+    {
+      "paperId": "fixture-b",
+      "title": "Street shade",
+      "abstract": "Tree shade measurements in cities.",
+      "isOpenAccess": false, "year": 2021
+    },
+    {
+      "paperId": "fixture-c",
+      "title": "Meteorology",
+      "abstract": "Temperature sensors in a laboratory.",
+      "year": 2022
+    }
+  ],
+  "pages": ["Street canopy conditions in the morning.", "Paired field observations."],
+  "expected_first": "fixture-a",
+  "expected_passages": 4
+}
